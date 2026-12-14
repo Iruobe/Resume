@@ -1,70 +1,149 @@
-# Getting Started with Create React App
+<div align="center">
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+<img src=".github/readme/banner.svg" alt="Iruobe Akpatason: portfolio site for machine learning, data and cloud work" width="100%" />
 
-## Available Scripts
+<br />
+<br />
 
-In the project directory, you can run:
+<img src="https://img.shields.io/badge/React%2019-18181b?style=for-the-badge&logo=react&logoColor=fafafa" alt="React 19" />
+<img src="https://img.shields.io/badge/JavaScript-18181b?style=for-the-badge&logo=javascript&logoColor=fafafa" alt="JavaScript" />
+<img src="https://img.shields.io/badge/CSS-18181b?style=for-the-badge&logo=css&logoColor=fafafa" alt="CSS" />
+<img src="https://img.shields.io/badge/Vercel-18181b?style=for-the-badge&logo=vercel&logoColor=fafafa" alt="Vercel" />
 
-### `npm start`
+<br />
+<br />
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+<a href="https://www.iruobeakpatason.com"><b>Visit the site</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://www.linkedin.com/in/iruobe-a-816591b1"><b>LinkedIn</b></a>
+&nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="mailto:iruobe20@gmail.com"><b>Email me</b></a>
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+</div>
 
-### `npm test`
+<br />
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## What this is
 
-### `npm run build`
+This is the code behind [iruobeakpatason.com](https://www.iruobeakpatason.com), my personal site. I'm an MEng student at the University of Calgary working across machine learning, large scale data processing and cloud backends, and this is where I keep my projects, experience and a way to get in touch.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+I kept it small on purpose. It's a plain React app with no UI library and no router package, it has a light and a dark theme, and every word on it lives in one file, so updating it takes minutes.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+<br />
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## What's on the site
 
-### `npm run eject`
+<table>
+  <tr>
+    <td width="30%"><b>Home</b></td>
+    <td>A short intro, my skills grouped by area, and three featured projects.</td>
+  </tr>
+  <tr>
+    <td><b>About</b></td>
+    <td>Background, work experience, education, the SPE Calgary Data Science Mentorship Program and skills.</td>
+  </tr>
+  <tr>
+    <td><b>Projects</b></td>
+    <td>Every project, filterable by area. Team projects say which part was mine.</td>
+  </tr>
+  <tr>
+    <td><b>Contact</b></td>
+    <td>Email, LinkedIn and GitHub, plus a form that opens your email app with the message already written.</td>
+  </tr>
+  <tr>
+    <td><b>Plant IT privacy policy</b></td>
+    <td>Lives at <code>/plant-it</code>, because the Plant IT listing on Google Play links to it.</td>
+  </tr>
+</table>
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+<br />
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## How it fits together
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```mermaid
+%%{init: {'theme':'neutral'}}%%
+flowchart LR
+    Data["src/data.js<br/>all the text"] --> Pages["src/App.js<br/>Home, About, Projects, Contact"]
+    Layout["src/Layout.js<br/>navbar, footer, routing"] --> Pages
+    Pages --> Build["npm run build"]
+    Build --> Vercel["Vercel"]
+    Vercel --> Site(["iruobeakpatason.com"])
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Pushing to <code>main</code> is all it takes to publish. Vercel picks up the commit, builds it and puts it live within a minute or two.
 
-## Learn More
+<br />
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Updating the content
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+You almost never need to touch the components. Open `src/data.js` and edit:
 
-### Code Splitting
+<table>
+  <tr><td width="30%"><code>PROFILE</code></td><td>Name, tagline, bio, location and contact links</td></tr>
+  <tr><td><code>SKILLS</code></td><td>The four skill groups and what is in each one</td></tr>
+  <tr><td><code>EXPERIENCE</code></td><td>Jobs and placements, newest first</td></tr>
+  <tr><td><code>EDUCATION</code> and <code>PROGRAMS</code></td><td>Degrees and the mentorship program</td></tr>
+  <tr><td><code>PROJECTS</code></td><td>Project cards. Set <code>featured: true</code> to show one on the home page, and leave a link out to hide its button.</td></tr>
+</table>
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+To show a photo in the hero, add `headshot.jpg` to `public/` and set `headshot: '/headshot.jpg'` in `PROFILE`.
 
-### Analyzing the Bundle Size
+<br />
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+## Running it yourself
 
-### Making a Progressive Web App
+<details>
+<summary><b>Run it locally</b></summary>
+<br />
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+You need Node.js 18 or newer.
 
-### Advanced Configuration
+```bash
+git clone https://github.com/Iruobe/Resume.git
+cd Resume
+npm install
+npm start
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+The site opens at http://localhost:3000 and reloads as you save.
 
-### Deployment
+</details>
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+<details>
+<summary><b>Test and build</b></summary>
+<br />
 
-### `npm run build` fails to minify
+```bash
+npm test
+npm run build
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+To preview the production build exactly as Vercel will serve it:
+
+```bash
+npx serve -s build
+```
+
+</details>
+
+<br />
+
+## Project layout
+
+```text
+public/
+  index.html      title, fonts and the theme setup that runs before the page draws
+src/
+  data.js         every piece of text on the site
+  App.js          the pages
+  Layout.js       navbar, footer, theme toggle and the small router
+  Icons.js        the icon set
+  App.css         the design, with light and dark themes
+  PlantItScreen.js  the Plant IT privacy policy
+```
+
+<br />
+
+<div align="center">
+<sub>Designed and built by <a href="https://www.iruobeakpatason.com">Iruobe Akpatason</a>. Layout inspired by <a href="https://bjornmelin.io">Bjorn Melin's portfolio</a>.</sub>
+</div>
