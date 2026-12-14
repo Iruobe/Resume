@@ -1,579 +1,507 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import PlantItScreen from './PlantItScreen';
+import React, { useEffect, useState } from 'react';
 import './App.css';
+import { RouterProvider, useRouter, Layout, Link } from './Layout';
+import { Icon, GitHubIcon, LinkedInIcon } from './Icons';
+import PlantItScreen from './PlantItScreen';
+import {
+  PROFILE,
+  SKILLS,
+  EXPERIENCE,
+  EDUCATION,
+  PROGRAMS,
+  PROJECTS,
+  CATEGORIES,
+} from './data';
 
 /* ═══════════════════════════════════════════════════════════════════
-   SKILL ICONS — using Devicon CDN
+   SHARED PIECES
    ═══════════════════════════════════════════════════════════════════ */
-const TECH_SKILLS = [
-  // Languages
-  { name: 'Python',       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg' },
-  { name: 'JavaScript',   icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg' },
-  { name: 'TypeScript',   icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg' },
-  { name: 'C++',          icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cplusplus/cplusplus-original.svg' },
-  { name: 'Java',         icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg' },
-  // Frameworks
-  { name: 'React Native', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg' },
-  { name: 'Next.js',      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg' },
-  { name: 'FastAPI',      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/fastapi/fastapi-original.svg' },
-  { name: 'Angular',      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/angular/angular-original.svg' },
-  // Cloud & Infra
-  { name: 'AWS',          icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original-wordmark.svg' },
-  { name: 'Firebase',     icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/firebase/firebase-original.svg' },
-  { name: 'DynamoDB',     icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dynamodb/dynamodb-original.svg' },
-  { name: 'PostgreSQL',   icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg' },
-  // Testing & CI/CD
-  { name: 'Postman',      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postman/postman-original.svg' },
-  { name: 'JUnit',        icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/junit/junit-original.svg' },
-  { name: 'Selenium',     icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/selenium/selenium-original.svg' },
-  { name: 'Pytest',       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/pytest/pytest-original.svg' },
-  { name: 'Jenkins',      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/jenkins/jenkins-original.svg' },
-  { name: 'GitHub Actions',icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/githubactions/githubactions-original.svg' },
-  // Tools
-  { name: 'Git',          icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg' },
-  { name: 'Linux',        icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg' },
-];
-
-/* ── predefined positions for floating icons (% based) ─────────── */
-const POSITIONS = [
-  // Row 1
-  { x: 8,  y: 12 }, { x: 30, y: 8  }, { x: 52, y: 14 }, { x: 75, y: 10 }, { x: 92, y: 16 },
-  // Row 2
-  { x: 14, y: 32 }, { x: 38, y: 28 }, { x: 62, y: 34 }, { x: 85, y: 30 },
-  // Row 3
-  { x: 6,  y: 50 }, { x: 28, y: 52 }, { x: 50, y: 48 }, { x: 72, y: 54 }, { x: 90, y: 50 },
-  // Row 4
-  { x: 16, y: 70 }, { x: 40, y: 68 }, { x: 60, y: 72 }, { x: 82, y: 68 },
-  // Row 5
-  { x: 10, y: 88 }, { x: 48, y: 86 }, { x: 74, y: 90 },
-];
-
-/* ═══════════════════════════════════════════════════════════════════
-   HOOKS
-   ═══════════════════════════════════════════════════════════════════ */
-
-/* Scroll reveal — adds 'visible' class when element enters viewport */
-function useScrollReveal() {
-  const ref = useRef(null);
-
+function useTitle(title) {
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          el.classList.add('visible');
-        }
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return ref;
+    document.title = title;
+  }, [title]);
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   NAVBAR
-   ═══════════════════════════════════════════════════════════════════ */
-function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const links = ['About', 'Skills', 'Projects', 'Experience', 'Contact'];
-
+function SectionBadge({ icon = 'sparkles', children }) {
   return (
-    <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
-      <div className="navbar-inner">
-        <a href="#hero" className="navbar-logo">
-          IRUOBE<span>.</span>
-        </a>
-
-        <div className="navbar-links">
-          {links.map((l) => (
-            <a key={l} href={`#${l.toLowerCase()}`}>{l}</a>
-          ))}
-        </div>
-
-        <button className="nav-burger" onClick={() => setMenuOpen(!menuOpen)}>
-          {menuOpen ? '✕' : '☰'}
-        </button>
-      </div>
-
-      {menuOpen && (
-        <div className="mobile-menu">
-          {links.map((l) => (
-            <a key={l} href={`#${l.toLowerCase()}`} onClick={() => setMenuOpen(false)}>
-              {l}
-            </a>
-          ))}
-        </div>
-      )}
-    </nav>
+    <span className="section-badge">
+      <Icon name={icon} size={12} />
+      {children}
+    </span>
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   HERO
-   ═══════════════════════════════════════════════════════════════════ */
-function Hero() {
+function PageHeader({ badge, icon, title, lead }) {
   return (
-    <header className="hero" id="hero">
-      <div className="hero-blob-1" />
-      <div className="hero-blob-2" />
-
-      <div className="hero-content">
-        <div className="hero-badge">Software Engineering Graduate</div>
-        <h1 className="hero-title">Iruobe<br />Akpatason</h1>
-        <p className="hero-tagline">
-          Building reliable software through clean code and thorough testing.
-        </p>
-        <div className="hero-buttons">
-          <a href="#projects" className="btn-primary">View My Work</a>
-          <a href="#contact" className="btn-secondary">Get In Touch</a>
-        </div>
-      </div>
+    <header className="page-header container">
+      <SectionBadge icon={icon}>{badge}</SectionBadge>
+      <h1 className="page-title">{title}</h1>
+      {lead && <p className="page-lead">{lead}</p>}
     </header>
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   ABOUT
-   ═══════════════════════════════════════════════════════════════════ */
-function About() {
-  const ref = useScrollReveal();
-
+function Avatar() {
   return (
-    <section className="about" id="about">
-      <div className="about-inner scroll-reveal" ref={ref}>
-        {/* <div className="about-image">
-          <span className="about-image-placeholder">Coming Soon</span>
-          <div className="about-image-accent" />
-        </div> */}
-
-        <div className="about-text">
-          <h2>About Me</h2>
-          <p>
-            I'm a Software Engineering graduate who enjoys building things properly from the front end a user interacts with, to the infrastructure keeping it all running. I've shipped production applications, worked with cloud services, mobile apps, testing , and picked up a habit of not stopping until something actually works well.
-          </p>
-          {/* <div className="about-badge">
-            <div className="about-badge-icon">✓</div>
-            NTU Software Engineering Graduate
-          </div> */}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   FLOATING TECH FIELD — icons float & react to mouse
-   ═══════════════════════════════════════════════════════════════════ */
-function FloatingTechField() {
-  const containerRef = useRef(null);
-  const mouseRef = useRef({ x: 0, y: 0, active: false });
-  const iconRefs = useRef([]);
-  const animFrameRef = useRef(null);
-
-  const handleMouseMove = useCallback((e) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    mouseRef.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      active: true,
-    };
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    mouseRef.current.active = false;
-  }, []);
-
-  /* Animation loop: push icons away from cursor */
-  useEffect(() => {
-    const animate = () => {
-      const mouse = mouseRef.current;
-      const container = containerRef.current;
-      if (!container) return;
-
-      iconRefs.current.forEach((el) => {
-        if (!el) return;
-
-        if (mouse.active) {
-          const rect = el.getBoundingClientRect();
-          const contRect = container.getBoundingClientRect();
-          const iconCenterX = rect.left - contRect.left + rect.width / 2;
-          const iconCenterY = rect.top - contRect.top + rect.height / 2;
-
-          const dx = iconCenterX - mouse.x;
-          const dy = iconCenterY - mouse.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          const maxDist = 180;
-
-          if (dist < maxDist) {
-            const force = (1 - dist / maxDist) * 40;
-            const angle = Math.atan2(dy, dx);
-            const tx = Math.cos(angle) * force;
-            const ty = Math.sin(angle) * force;
-            el.style.transform = `translate(${tx}px, ${ty}px)`;
-          } else {
-            el.style.transform = 'translate(0, 0)';
-          }
-        } else {
-          el.style.transform = 'translate(0, 0)';
-        }
-      });
-
-      animFrameRef.current = requestAnimationFrame(animate);
-    };
-
-    animFrameRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animFrameRef.current);
-  }, []);
-
-  return (
-    <div
-      className="tech-field"
-      ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-    >
-      <div className="tech-field-title">
-         Technical Proficiencies
-      </div>
-
-      {TECH_SKILLS.map((skill, i) => {
-        const pos = POSITIONS[i];
-        const floatClass = `float-anim-${(i % 6) + 1}`;
-
-        return (
-          <div
-            key={skill.name}
-            className={`floating-icon ${floatClass}`}
-            style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-            ref={(el) => (iconRefs.current[i] = el)}
-          >
-            <div className="floating-icon-img">
-              <img src={skill.icon} alt={skill.name} />
-            </div>
-            <span className="floating-icon-label">{skill.name}</span>
-          </div>
-        );
-      })}
+    <div className="avatar">
+      {PROFILE.headshot ? (
+        <img src={PROFILE.headshot} alt={PROFILE.name} />
+      ) : (
+        <span className="avatar-initials" aria-hidden="true">
+          {PROFILE.initials}
+        </span>
+      )}
     </div>
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   SKILLS SECTION
-   ═══════════════════════════════════════════════════════════════════ */
-const SOFT_SKILLS = [
-  'Problem-Solving & Debugging',
-  'Self-Directed Learning',
-  'Attention to Detail',
-  'Adaptability',
-  'Technical Documentation',
-  'Quality-Focused Development',
-  'Team Collaboration',
-  'Remote Communication',
-];
-
-function Skills() {
-  const ref = useScrollReveal();
-
+function SkillCard({ category }) {
   return (
-    <section className="skills" id="skills">
-      <div className="skills-inner scroll-reveal" ref={ref}>
-        <h2>Expertise &amp; Skills</h2>
-        <p className="skills-subtitle">
-          Tools, technologies, and qualities I bring to every project.
-        </p>
-
-        <div className="skills-grid">
-          <FloatingTechField />
-
-          <div className="soft-skills-card">
-            <h3> Soft Skills</h3>
-            <div>
-              {SOFT_SKILLS.map((s) => (
-                <span key={s} className="soft-chip">{s}</span>
-              ))}
-            </div>
-          </div>
-        </div>
+    <div className="card skill-card">
+      <div className="card-title-row">
+        <span className={`icon-tile tone-${category.tone}`}>
+          <Icon name={category.icon} size={22} />
+        </span>
+        <h3 className="card-title">{category.name}</h3>
       </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   PROJECT CARD
-   ═══════════════════════════════════════════════════════════════════ */
-function ProjectCard({ title, desc, tags, gradient }) {
-  const ref = useScrollReveal();
-
-  return (
-    <div className="project-card scroll-reveal" ref={ref}>
-      <div className="project-card-image" style={{ background: gradient }}>
-        {title} Preview
-      </div>
-      <div className="project-card-body">
-        <h3>{title}</h3>
-        <p>{desc}</p>
-        <div className="project-tags">
-          {tags.map((t) => (
-            <span key={t}>{t}</span>
-          ))}
-        </div>
+      <div className="chip-row">
+        {category.skills.map((s) => (
+          <span key={s} className={`chip tone-${category.tone}`}>
+            {s}
+          </span>
+        ))}
       </div>
     </div>
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   PROJECTS SECTION
-   ═══════════════════════════════════════════════════════════════════ */
-function Projects() {
+function ProjectLinks({ links }) {
+  const items = [];
+  if (links.live) items.push({ href: links.live, label: 'Live site', icon: 'externalLink' });
+  if (links.code) items.push({ href: links.code, label: 'Code', icon: 'code' });
+  if (links.playStore) items.push({ href: links.playStore, label: 'Google Play', icon: 'play' });
+  if (links.privacy) items.push({ href: links.privacy, label: 'Privacy policy', icon: 'shield', internal: true });
+  if (!items.length) return null;
+
   return (
-    <section className="projects" id="projects">
-      <div className="projects-inner">
-        <h2>Selected Projects</h2>
-        <p className="projects-subtitle">
-          Showcasing my technical approach to software development and testing.
-        </p>
-
-        
-        <div className="projects-grid">
-          <a href='https://github.com/Iruobe/HangOut' className="projects-link1">
-          <ProjectCard
-            title="Hangout"
-            desc="A mobile application built with Java and Firebase. Focused heavily on shift-left testing methodologies and rigorous defect tracking during development."
-            tags={['Java', 'Android Studio', 'Firebase', 'JUnit']}
-            gradient="linear-gradient(135deg, rgba(40,72,104,0.15), rgba(247,220,161,0.2))"
-          /></a>
-        
-          <a href='https://github.com/Iruobe/HandyApp' className="projects-link2">
-          <ProjectCard
-            title="Handy"
-            desc="Dual-role mobile application featuring user authentication, real-time messaging, and specialised UI states for different user types."
-            tags={['React Native', 'Firebase', 'Real-time Messaging']}
-            gradient="linear-gradient(135deg, rgba(247,220,161,0.25), rgba(40,72,104,0.1))"
-          /></a>
-        </div>
-
-        {/* Live & Upcoming */}
-        <h3 className="live-heading">Live &amp; Upcoming</h3>
-
-        <div className="live-grid">
-          <a href="https://www.candourresidences.com/" className="live-card">
-            <div>
-              <h4>Candour Residence</h4>
-              <p>Professional property leasing website with responsive UI.</p>
-            </div>
-            <span className="live-card-arrow">→</span>
+    <div className="project-links">
+      {items.map((l) =>
+        l.internal ? (
+          <Link key={l.label} to={l.href} className="btn btn-ghost btn-sm">
+            <Icon name={l.icon} size={14} /> {l.label}
+          </Link>
+        ) : (
+          <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+            <Icon name={l.icon} size={14} /> {l.label}
           </a>
-
-          <div className="live-grid">
-            <a href="/plant-it" className="live-card">
-            <div>
-              <h4>Plant IT</h4>
-              <p>AI-powered plant care application.</p>
-            </div>
-            <span className="live-card-arrow">→</span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   EXPERIENCE / TIMELINE
-   ═══════════════════════════════════════════════════════════════════ */
-const TIMELINE = [
-  {
-    icon: '💼',
-    title: 'Holiday Inn',
-    role: 'Receptionist / Bar',
-    time: '09/2025 – Present',
-    desc: 'First-line guest support, booking systems, troubleshooting and escalation in high-pressure environments.',
-  },
-  {
-    icon: '🎓',
-    title: 'Nottingham Trent University',
-    role: 'BSc(H) Software Engineering',
-    time: 'Graduated 2024',
-    desc: 'Focused on software lifecycle, architecture, and automated testing frameworks.',
-  },
-  {
-    icon: '👥',
-    title: 'NTU Student Mentor',
-    role: 'Academic Mentorship',
-    time: '09/2022 – 06/2023',
-    desc: 'Guided incoming students with programming concepts and navigating university challenges.',
-  },
-];
-
-function TimelineItem({ item }) {
-  const ref = useScrollReveal();
-
-  return (
-    <div className="timeline-item scroll-reveal" ref={ref}>
-      <div className="timeline-dot">{item.icon}</div>
-      <div className="timeline-card">
-        <div className="timeline-card-header">
-          <strong>{item.title}</strong>
-          <time>{item.time}</time>
-        </div>
-        <div className="timeline-card-role">{item.role}</div>
-        <p>{item.desc}</p>
-      </div>
+        )
+      )}
     </div>
   );
 }
 
-function Experience() {
+function ProjectCard({ project }) {
+  const primary = project.links.live || project.links.code || project.links.playStore;
+
   return (
-    <section className="experience" id="experience">
-      <div className="experience-inner">
-        <h2>Timeline</h2>
-        <div className="timeline">
-          {TIMELINE.map((item, i) => (
-            <TimelineItem key={i} item={item} />
+    <article className="card project-card">
+      <div className="project-card-glow" aria-hidden="true" />
+      <div className="badge-row">
+        <span className="badge badge-secondary">{project.category}</span>
+        {project.featured && <span className="badge badge-primary">Featured</span>}
+      </div>
+
+      <h3 className="project-title">
+        {primary ? (
+          <a href={primary} target="_blank" rel="noreferrer">
+            {project.title}
+            <Icon name="externalLink" size={15} className="muted-icon" />
+          </a>
+        ) : (
+          project.title
+        )}
+      </h3>
+      <p className="project-context">{project.context}</p>
+      <p className="project-desc">{project.description}</p>
+
+      {project.role && (
+        <p className="project-role">
+          <strong>My role:</strong> {project.role}
+        </p>
+      )}
+
+      {project.highlights.length > 0 && (
+        <ul className="highlights">
+          {project.highlights.map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="tag-row">
+        {project.tags.map((t) => (
+          <span key={t} className="tag">
+            {t}
+          </span>
+        ))}
+      </div>
+
+      <ProjectLinks links={project.links} />
+    </article>
+  );
+}
+
+function TimelineList({ items }) {
+  return (
+    <ol className="timeline">
+      {items.map((item) => (
+        <li key={item.org + item.time} className="timeline-item">
+          <span className="timeline-dot" aria-hidden="true" />
+          <div className="timeline-head">
+            <h3 className="timeline-org">{item.org}</h3>
+            <time className="timeline-time">{item.time}</time>
+          </div>
+          <p className="timeline-role">{item.role}</p>
+          <p className="timeline-desc">{item.desc}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   HOME
+   ═══════════════════════════════════════════════════════════════════ */
+function Hero() {
+  return (
+    <section className="hero">
+      <div className="container hero-inner">
+        <Avatar />
+        <h1 className="hero-title">Hi, I'm {PROFILE.name}</h1>
+        <p className="hero-tagline">{PROFILE.heroTagline}</p>
+        <div className="btn-row">
+          <Link to="/contact" className="btn btn-primary btn-lg">
+            Get in touch
+          </Link>
+          <Link to="/projects" className="btn btn-outline btn-lg">
+            View projects
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AboutSection() {
+  return (
+    <section className="section section-tinted" aria-labelledby="about-heading">
+      <div className="container">
+        <div className="section-head">
+          <SectionBadge>About me</SectionBadge>
+          <h2 id="about-heading" className="section-title">
+            Machine learning, data and <span className="accent">cloud engineering</span>
+          </h2>
+          <p className="section-lead">{PROFILE.aboutLead}</p>
+        </div>
+
+        <div className="about-grid">
+          <div className="card background-card">
+            <div className="card-title-row">
+              <span className="icon-tile tone-neutral">
+                <Icon name="graduationCap" size={22} />
+              </span>
+              <h3 className="card-title card-title-lg">Background</h3>
+            </div>
+            <p className="muted-text">{PROFILE.aboutBody}</p>
+          </div>
+
+          <div className="skills-grid">
+            {SKILLS.map((c) => (
+              <SkillCard key={c.name} category={c} />
+            ))}
+          </div>
+        </div>
+
+        <div className="center">
+          <Link to="/about" className="btn btn-primary btn-lg">
+            More about me <Icon name="arrowRight" size={16} />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FeaturedProjects() {
+  const featured = PROJECTS.filter((p) => p.featured);
+  return (
+    <section className="section" aria-labelledby="featured-heading">
+      <div className="container">
+        <div className="section-head">
+          <SectionBadge icon="briefcase">Featured work</SectionBadge>
+          <h2 id="featured-heading" className="section-title">
+            Featured projects
+          </h2>
+          <p className="section-lead">
+            A recommender system at scale, a serverless AI app and a live client platform.
+          </p>
+        </div>
+        <div className="project-grid">
+          {featured.map((p) => (
+            <ProjectCard key={p.id} project={p} />
+          ))}
+        </div>
+        <div className="center">
+          <Link to="/projects" className="btn btn-outline btn-lg">
+            View all projects <Icon name="arrowRight" size={16} />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HomePage() {
+  useTitle(`${PROFILE.name} | ${PROFILE.shortTitle}`);
+  return (
+    <>
+      <Hero />
+      <AboutSection />
+      <FeaturedProjects />
+    </>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ABOUT PAGE
+   ═══════════════════════════════════════════════════════════════════ */
+function AboutPage() {
+  useTitle(`About | ${PROFILE.name}`);
+  return (
+    <>
+      <PageHeader badge="About" icon="graduationCap" title="About me" lead={PROFILE.aboutLead} />
+
+      <div className="container about-page">
+        <div className="card background-card">
+          <p className="muted-text">{PROFILE.aboutBody}</p>
+          <p className="meta-line">
+            <Icon name="mapPin" size={15} /> {PROFILE.location}
+          </p>
+        </div>
+
+        <section className="about-block" aria-labelledby="exp-heading">
+          <h2 id="exp-heading" className="block-title">
+            <Icon name="briefcase" size={20} /> Experience
+          </h2>
+          <TimelineList items={EXPERIENCE} />
+        </section>
+
+        <section className="about-block" aria-labelledby="edu-heading">
+          <h2 id="edu-heading" className="block-title">
+            <Icon name="graduationCap" size={20} /> Education
+          </h2>
+          <TimelineList items={EDUCATION} />
+        </section>
+
+        <section className="about-block" aria-labelledby="prog-heading">
+          <h2 id="prog-heading" className="block-title">
+            <Icon name="award" size={20} /> Programs
+          </h2>
+          <TimelineList items={PROGRAMS} />
+        </section>
+
+        <section className="about-block" aria-labelledby="skills-heading">
+          <h2 id="skills-heading" className="block-title">
+            <Icon name="code" size={20} /> Skills
+          </h2>
+          <div className="skills-grid">
+            {SKILLS.map((c) => (
+              <SkillCard key={c.name} category={c} />
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PROJECTS PAGE
+   ═══════════════════════════════════════════════════════════════════ */
+function ProjectsPage() {
+  useTitle(`Projects | ${PROFILE.name}`);
+  const [filter, setFilter] = useState('All');
+  const filters = ['All', ...CATEGORIES];
+  const shown = filter === 'All' ? PROJECTS : PROJECTS.filter((p) => p.category === filter);
+
+  return (
+    <>
+      <PageHeader
+        badge="Projects"
+        icon="briefcase"
+        title="Projects"
+        lead="Machine learning, data systems, cloud backends and the testing behind them. Team projects say which part was mine."
+      />
+      <div className="container">
+        <div className="filter-row" role="group" aria-label="Filter projects by category">
+          {filters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={`filter-chip ${filter === f ? 'active' : ''}`}
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+            >
+              {f}
+              <span className="filter-count">
+                {f === 'All' ? PROJECTS.length : PROJECTS.filter((p) => p.category === f).length}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="project-grid page-bottom">
+          {shown.map((p) => (
+            <ProjectCard key={p.id} project={p} />
           ))}
         </div>
       </div>
-    </section>
+    </>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   CONTACT
+   CONTACT PAGE — the form opens the visitor's email app (no backend)
    ═══════════════════════════════════════════════════════════════════ */
-function Contact() {
-  const ref = useScrollReveal();
+function ContactPage() {
+  useTitle(`Contact | ${PROFILE.name}`);
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [errors, setErrors] = useState({});
+
+  const update = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    if (errors[field]) setErrors({ ...errors, [field]: undefined });
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    const next = {};
+    if (!form.name.trim()) next.name = 'Enter your name';
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = 'Enter a valid email address';
+    if (!form.message.trim()) next.message = 'Enter a message';
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
+    const subject = encodeURIComponent(`Portfolio enquiry from ${form.name.trim()}`);
+    const body = encodeURIComponent(`${form.message.trim()}\n\n${form.name.trim()}\n${form.email.trim()}`);
+    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
+  };
 
   return (
-    <section className="contact" id="contact">
-      <div className="contact-glow" />
-
-      <div className="contact-inner scroll-reveal" ref={ref}>
-        <div className="contact-info">
-          <h2>Let's Connect</h2>
-          <p>
-            I'm currently looking for new opportunities . Feel free to reach out for collaborations.
-          </p>
-
-          <div className="contact-link">
-            <div className="contact-link-icon">✉</div>
-            <div>
-              <div className="contact-link-label">Email</div>
-              <a href="mailto:iruobe20@gmail.com" className="contact-link-value">
-                iruobe20@gmail.com
-              </a>
-            </div>
-          </div>
-
-          <div className="contact-link">
-            <div className="contact-link-icon">🔗</div>
-            <div>
-              <div className="contact-link-label">LinkedIn</div>
-              <a
-                href="https://www.linkedin.com/in/iruobe-a-816591b1"
-                target="_blank"
-                rel="noreferrer"
-                className="contact-link-value"
-              >
-                Iruobe Akpatason
-              </a>
-            </div>
+    <>
+      <PageHeader
+        badge="Contact"
+        icon="mail"
+        title="Get in touch"
+        lead="I'm looking for machine learning, data and cloud engineering roles. Send me a message and I'll get back to you."
+      />
+      <div className="container contact-grid page-bottom">
+        <div className="contact-cards">
+          <a className="card contact-card" href={`mailto:${PROFILE.email}`}>
+            <span className="icon-tile tone-neutral"><Icon name="mail" size={20} /></span>
+            <span>
+              <span className="contact-label">Email</span>
+              <span className="contact-value">{PROFILE.email}</span>
+            </span>
+          </a>
+          <a className="card contact-card" href={PROFILE.linkedin} target="_blank" rel="noreferrer">
+            <span className="icon-tile tone-neutral"><LinkedInIcon size={20} /></span>
+            <span>
+              <span className="contact-label">LinkedIn</span>
+              <span className="contact-value">{PROFILE.name}</span>
+            </span>
+          </a>
+          <a className="card contact-card" href={PROFILE.github} target="_blank" rel="noreferrer">
+            <span className="icon-tile tone-neutral"><GitHubIcon size={20} /></span>
+            <span>
+              <span className="contact-label">GitHub</span>
+              <span className="contact-value">github.com/Iruobe</span>
+            </span>
+          </a>
+          <div className="card contact-card">
+            <span className="icon-tile tone-neutral"><Icon name="mapPin" size={20} /></span>
+            <span>
+              <span className="contact-label">Location</span>
+              <span className="contact-value">{PROFILE.location}</span>
+            </span>
           </div>
         </div>
 
-        {/* <div className="contact-form">
-          <div className="contact-form-row">
-            <div>
-              <label>Name</label>
-              <input type="text" placeholder="Your Name" />
-            </div>
-            <div>
-              <label>Email</label>
-              <input type="email" placeholder="Your Email" />
-            </div>
+        <form className="card contact-form" onSubmit={submit} noValidate>
+          <h2 className="card-title card-title-lg">Send a message</h2>
+          <div className="field">
+            <label htmlFor="name">Name</label>
+            <input id="name" value={form.name} onChange={update('name')} placeholder="Jane Smith" aria-invalid={!!errors.name} />
+            {errors.name && <p className="field-error">{errors.name}</p>}
           </div>
-          <div className="contact-form-group">
-            <label>Message</label>
-            <textarea rows={4} placeholder="How can I help you?" />
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input id="email" type="email" value={form.email} onChange={update('email')} placeholder="jane@company.com" aria-invalid={!!errors.email} />
+            {errors.email && <p className="field-error">{errors.email}</p>}
           </div>
-          <button className="btn-submit">Send Message</button>
-        </div> */}
+          <div className="field">
+            <label htmlFor="message">Message</label>
+            <textarea id="message" rows={5} value={form.message} onChange={update('message')} placeholder="Tell me about the role or project" aria-invalid={!!errors.message} />
+            {errors.message && <p className="field-error">{errors.message}</p>}
+          </div>
+          <button type="submit" className="btn btn-primary btn-lg btn-block">
+            <Icon name="send" size={16} /> Send message
+          </button>
+          <p className="form-note">This opens your email app with the message filled in.</p>
+        </form>
       </div>
-    </section>
+    </>
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   FOOTER
-   ═══════════════════════════════════════════════════════════════════ */
-function Footer() {
+function NotFoundPage() {
+  useTitle(`Page not found | ${PROFILE.name}`);
   return (
-    <footer className="footer">
-      <span className="footer-copy">© 2026 Iruobe Akpatason.</span>
-
-      <div className="footer-socials">
-        {/* GitHub */}
-        <a href="https://github.com/Iruobe" className="footer-social-link" aria-label="GitHub">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.338c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
-              fill="#284868"
-            />
-          </svg>
-        </a>
-
-        {/* LinkedIn */}
-        <a href="https://www.linkedin.com/in/iruobe-a-816591b1" target="_blank" rel="noreferrer" className="footer-social-link" aria-label="LinkedIn">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path
-              d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125ZM6.84 20.452H3.834V9H6.84v11.452Z"
-              fill="#284868"
-            />
-          </svg>
-        </a>
-      </div>
-    </footer>
+    <div className="container not-found">
+      <h1 className="page-title">Page not found</h1>
+      <p className="page-lead">That page doesn't exist.</p>
+      <Link to="/" className="btn btn-primary btn-lg">
+        Back to home
+      </Link>
+    </div>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════════
    APP ROOT
    ═══════════════════════════════════════════════════════════════════ */
-export default function App() {
-  // Check if URL path is /plant-it
-  if (window.location.pathname === '/plant-it') {
-    return <PlantItScreen />;
-  }
+const ROUTES = {
+  '/': HomePage,
+  '/about': AboutPage,
+  '/projects': ProjectsPage,
+  '/contact': ContactPage,
+  '/plant-it': PlantItScreen,
+};
 
+function Routes() {
+  const { path } = useRouter();
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  const Page = ROUTES[clean] || NotFoundPage;
   return (
-    <>
-      <Navbar />
-      <Hero />
-      <About />
-      <Skills />
-      <Projects />
-      <Experience />
-      <Contact />
-      <Footer />
-    </>
+    <Layout>
+      <Page />
+    </Layout>
+  );
+}
+
+export default function App() {
+  return (
+    <RouterProvider>
+      <Routes />
+    </RouterProvider>
   );
 }
